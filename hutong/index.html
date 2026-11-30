@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Day in the Hutong</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, chatty, neighbourly; a Beijing lane from dawn to dawn
+   IDEA: a paper-cut diorama shot through a tilt-shift lens, with a clock you can drag
+   PICTURE: the lane itself, full screen; residents are paper puppets
+   COLOUR and TYPE: grey brick, vermilion gates, locust-tree greens, lantern red, night indigo; ZCOOL XiaoWei + Noto Serif SC
+   LAYOUT: canvas fills; clock and caption top-left; a 24-hour track along the bottom */
+:root{color-scheme:light dark;--ink:#2b2622;--paper:rgba(250,246,238,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font:16px/1.5 "Noto Serif SC","Songti SC",serif;color:var(--ink);background:#d8d0c2}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#clock{position:fixed;top:16px;left:20px;background:var(--paper);backdrop-filter:blur(6px);border-radius:14px;padding:12px 18px;box-shadow:0 6px 24px rgba(40,30,20,.15);max-width:calc(100vw - 40px)}
+#clock h1{margin:0;font:italic 600 clamp(20px,2.4vw,26px)/1.1 Georgia,serif}
+#clock .t{font:600 clamp(34px,4.4vw,48px)/1.05 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;margin-top:4px}
+#clock .c{font-size:16px;margin-top:2px;min-height:1.5em}
+#bar{position:fixed;left:16px;right:16px;bottom:14px;display:flex;align-items:center;gap:10px;background:var(--paper);backdrop-filter:blur(6px);border-radius:999px;padding:6px 14px 6px 8px;box-shadow:0 6px 24px rgba(40,30,20,.15)}
+#bar button{min-width:44px;height:44px;border-radius:999px;border:0;background:#a8322b;color:#fff6ea;font:600 15px "Noto Serif SC",serif;cursor:pointer;padding:0 12px}
+#bar button.ghost{background:transparent;color:var(--ink);border:1px solid rgba(43,38,34,.3)}
+#bar button:focus-visible,#time:focus-visible{outline:2px solid #2f5fa3;outline-offset:2px}
+#track{position:relative;flex:1;height:44px}
+#time{position:absolute;inset:0;width:100%;margin:0;opacity:0;cursor:pointer;height:44px}
+#rail{position:absolute;left:0;right:0;top:20px;height:4px;border-radius:2px;background:linear-gradient(90deg,#1a2342,#2a3355 20%,#e8b48a 26%,#bcd7ea 34%,#cfe6f2 50%,#f2d3a6 71%,#d98a6a 79%,#3a3f66 84%,#141d3a)}
+#knob{position:absolute;top:12px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:3px solid #a8322b;pointer-events:none}
+.tick{position:absolute;top:-2px;font-size:12px;transform:translateX(-50%);white-space:nowrap;color:rgba(43,38,34,.7);pointer-events:none}
+#keys{position:fixed;top:66px;right:20px;font-size:13px;color:rgba(43,38,34,.85);text-align:right;line-height:1.9;background:rgba(250,246,238,.72);backdrop-filter:blur(4px);padding:4px 12px;border-radius:10px}
+#keys kbd{display:inline-block;min-width:22px;padding:0 6px;border:1px solid rgba(43,38,34,.35);border-bottom-width:2px;border-radius:4px;font:600 12px/18px system-ui,sans-serif;text-align:center;background:rgba(250,246,238,.75)}
+.bub{position:fixed;transform:translate(-50%,-100%);background:#fffaf0;border:2px solid #2b2622;border-radius:14px;padding:6px 12px;font:italic 17px Georgia,serif;white-space:nowrap;pointer-events:none;animation:pop .25s ease-out}
+.bub small{display:block;font:13px "Noto Serif SC",serif;color:#6a625a;text-align:center}
+#lang,#follow{position:fixed;top:16px;min-height:40px;min-width:52px;padding:0 14px;border-radius:999px;border:1px solid rgba(43,38,34,.35);background:rgba(250,246,238,.9);font:600 13px "Noto Serif SC",system-ui,sans-serif;color:#2b2622;cursor:pointer;z-index:3}
+#follow{right:20px}#follow.on{background:#a8322b;color:#fff6ea;border-color:#a8322b}
+#lang:focus-visible,#follow:focus-visible{outline:2px solid #2f5fa3}
+.bub::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-6px;border:6px solid transparent;border-top-color:#2b2622}
+@keyframes pop{from{transform:translate(-50%,-90%) scale(.6);opacity:0}}
+
+@media(max-width:600px){#keys{display:none}#lang,#follow{top:auto;bottom:84px}.tick{display:none}#clock .c{font-size:14px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="clock"><h1 id="ttl">A Day in the Hutong</h1><div class="t" id="tm">06:30</div><div class="c" id="cap"></div></div>
+<button id="follow"></button><div id="keys"><span id="kl"></span></div>
+<div id="bar"><button id="play">Pause</button><button id="fast" class="ghost">1×</button><div id="track"><div id="rail"></div><div id="knob"></div><input id="time" type="range" min="0" max="24" step="0.05" value="6.5" aria-label="time of day"></div></div>
+<script type="module">
+import * as THREE from 'three';
+{
+const $=s=>document.querySelector(s);
+let seed=1949;const R=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const rand=(a=0,b=1)=>a+(b-a)*R(),pick=a=>a[(R()*a.length)|0],clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
+const win=(h,a,b)=>a<b?(h>=a&&h<b):(h>=a||h<b);
+const fade=(h,a,b,e=.4)=>{if(!win(h,a,b))return 0;const da=((h-a)+24)%24,db=((b-h)+24)%24;return clamp(Math.min(da,db)/e,0,1)};
+
+/* ---------- renderer with a tilt-shift pass ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(22,1,1,400);
+let rt=null;const post=new THREE.ShaderMaterial({uniforms:{tD:{value:null},res:{value:new THREE.Vector2()},focus:{value:.52},band:{value:.16},amt:{value:7}},
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`uniform sampler2D tD;uniform vec2 res;uniform float focus,band,amt;varying vec2 vUv;
+ void main(){float d=abs(vUv.y-focus),b=smoothstep(band*.5,band*1.8,d)*amt;vec3 c=vec3(0.);float w=0.;
+  for(int i=0;i<24;i++){float fi=float(i),a=fi*2.39996,r=sqrt(fi/24.)*b;vec2 o=vec2(cos(a),sin(a))*r/res;c+=texture2D(tD,vUv+o).rgb;w+=1.;}
+  c/=w;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);vec2 q=vUv-.5;c*=1.-dot(q,q)*.45;gl_FragColor=vec4(c,1.);
+  #include <colorspace_fragment>
+ }`,depthTest:false,depthWrite:false});
+const postQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2),post);const postS=new THREE.Scene();postS.add(postQ);const postC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+function resize(){const w=innerWidth,h=innerHeight,pr=renderer.getPixelRatio();renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+ rt&&rt.dispose();rt=new THREE.WebGLRenderTarget(w*pr,h*pr,{type:THREE.HalfFloatType,samples:4});post.uniforms.tD.value=rt.texture;post.uniforms.res.value.set(w*pr,h*pr);}
+addEventListener('resize',resize);resize();
+
+/* ---------- paper ---------- */
+const grain=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);
+ for(let i=0;i<9000;i++){const v=225+Math.random()*30|0;g.fillStyle=`rgb(${v},${v},${v-4})`;g.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,1);}
+ for(let i=0;i<120;i++){g.strokeStyle=`rgba(180,170,150,${Math.random()*.25})`;g.beginPath();const x=Math.random()*256,y=Math.random()*256;g.moveTo(x,y);g.bezierCurveTo(x+rand(-20,20),y+rand(-20,20),x+rand(-20,20),y+rand(-20,20),x+rand(-30,30),y+rand(-30,30));g.stroke();}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.25,.25);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+const EDGE=new THREE.MeshStandardMaterial({color:0xf6f0e2,roughness:1});
+const mats={};const PM=(c,o={})=>{const k=c+JSON.stringify(o);return mats[k]||(mats[k]=new THREE.MeshStandardMaterial({color:c,map:grain,roughness:1,...o}))};
+function cut(shape,col,depth=.08,o){const g=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:10});g.translate(0,0,-depth/2);
+ const m=new THREE.Mesh(g,[PM(col,o),EDGE]);m.castShadow=m.receiveShadow=true;return m;}
+const rect=(w,h,x=0,y=0)=>{const s=new THREE.Shape();s.moveTo(x-w/2,y);s.lineTo(x+w/2,y);s.lineTo(x+w/2,y+h);s.lineTo(x-w/2,y+h);s.closePath();return s;};
+const circ=(r,x=0,y=0)=>{const s=new THREE.Shape();s.absarc(x,y,r,0,Math.PI*2,false);return s;};
+function place(m,x,y,z,ry=0,parent=scene){m.position.set(x,y,z);m.rotation.y=ry;parent.add(m);return m;}
+const blob=(r)=>{const s=new THREE.Shape(),n=9;for(let i=0;i<=n;i++){const a=i/n*6.283,rr=r*(.82+R()*.3);const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.85;i?s.lineTo(x,y):s.moveTo(x,y);}return s;};
+
+/* ---------- ground, lane, walls ---------- */
+const L=64;
+place(cut(rect(L+8,20,0,-4.5),'#cfc6b6',.4),0,0,0).rotation.x=-Math.PI/2;
+for(let k=0;k<3;k++)place(cut(rect(L+8+k*.6,1.1),['#8a7a64','#6f604e','#9a8a72'][k],.3),0,-1.1-k*1.1+.2,4.4+k*.05);
+const desk=place(cut(rect(400,200,0,-100),'#d8d0c2',.1),0,-3.6,0);desk.rotation.x=-Math.PI/2;desk.receiveShadow=true;
+const lane=place(cut(rect(L+8,4.6,0,-2.3),'#b9b2a6',.06),0,.22,0);lane.rotation.x=-Math.PI/2;
+for(let i=0;i<40;i++){const s=place(cut(rect(rand(.3,.8),rand(.2,.5)),pick(['#aea79b','#c3bcb0']),.03),rand(-L/2,L/2),.27,rand(-2,2));s.rotation.x=-Math.PI/2;s.rotation.z=rand(0,3);}
+const BRICK=['#8e8a86','#97938e','#85817d'],ROOF='#575a60',RIDGE='#3f4247',RED='#a8322b',TREE=['#5f8a46','#73a052','#4f7a3e','#86ad5c'];
+const windows=[],lamps=[];
+function wallRun(x0,x1,z,h,gates){for(let x=x0;x<x1;x+=4){const w=Math.min(4,x1-x);if(gates.some(g=>Math.abs(g-(x+w/2))<1.6))continue;
+  place(cut(rect(w,h,w/2),pick(BRICK),.5),x,0,z);place(cut(rect(w+.1,.25,w/2),RIDGE,.7),x,h,z);}}
+function gate(x,z,kind){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ place(cut(rect(3.2,3.6),pick(BRICK),.5),0,0,-.1,0,g);
+ const dl=place(cut(rect(.9,2.3,.45),RED,.1),-.9,.15,.2,0,g),dr=place(cut(rect(.9,2.3,-.45),RED,.1),.9,.15,.2,0,g);
+ for(const s of[-1,1]){place(cut(circ(.07),'#d9a23a',.04),s*.18,1.3,.27,0,g);place(cut(rect(.4,.45),'#a19c95',.5),s*1.15,0,.4,0,g);}
+ const roofS=new THREE.Shape();roofS.moveTo(-2.2,0);roofS.quadraticCurveTo(-1.2,.15,0,.9);roofS.quadraticCurveTo(1.2,.15,2.2,0);roofS.lineTo(2.2,-.22);roofS.quadraticCurveTo(1.2,-.05,0,.62);roofS.quadraticCurveTo(-1.2,-.05,-2.2,-.22);
+ place(cut(roofS,ROOF,1.2),0,3.6,0,0,g);
+ place(cut(rect(.42,.28),'#2f5fa3',.03),1.2,2.6,.3,0,g);
+ if(kind)for(const s of[-1,1])place(cut(rect(.22,1.5),'#c8342a',.02),s*1.15,.9,.3,0,g);
+ const lan=place(cut(circ(.28),'#c8342a',.3,{emissive:0xff4a1a,emissiveIntensity:0}),1.75,2.8,.4,0,g);lamps.push(lan);
+ return g;}
+const gatesN=[-22,-6,12,26],gatesS=[-14,4,20];
+wallRun(-L/2,L/2,-2.8,3.2,gatesN);for(const x of gatesN)gate(x,-2.6,R()<.6);
+
+// roofs and trees behind the north wall, at several depths
+for(let row=0;row<3;row++){const z=-6-row*5,y=3.4+row*.8;for(let x=-L/2;x<L/2;x+=rand(6,9)){const w=rand(5,8);
+ const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(-w/2+.8,1.6);s.lineTo(w/2-.8,1.6);s.lineTo(w/2,0);
+ place(cut(s,row?'#6a6d73':ROOF,.3),x,y,z);place(cut(rect(w-1.4,.22),RIDGE,.4),x,y+1.6,z);
+ for(let i=0;i<4;i++)place(cut(rect(w-.4-i*.2,.05),'#4a4d52',.32),x,y+.35+i*.32,z+.05);
+ if(R()<.6){const wi=place(cut(rect(.7,.5),'#e7d6a8',.05,{emissive:0xffb347,emissiveIntensity:0}),x+rand(-1.5,1.5),y-.8,z+.3);windows.push(wi);}
+ if(R()<.45){const tx=x+rand(-2,2);for(let k=0;k<3;k++)place(cut(blob(rand(1.6,2.4)),pick(TREE),.15),tx+rand(-.8,.8),y+2.4+rand(0,1.4),z-.6-k*.25);}}}
+// locust trees along the lane
+const trees=[];
+for(const x of[-18,-2,8,22]){place(cut(rect(.4,4.2),'#5a4535',.35),x,0,-1.9);
+ for(let k=0;k<5;k++)trees.push(place(cut(blob(rand(1.3,2)),pick(TREE),.12),x+rand(-1.4,1.4),4+rand(-.4,1.2),-1.7+k*.12));}
+// poles and wires
+const poles=[-26,-10,6,22];for(const x of poles)place(cut(rect(.18,6.2),'#4b4540',.18),x,0,1.9);
+for(let i=0;i<poles.length-1;i++)for(const dy of[0,.3]){const pts=[];for(let t=0;t<=1;t+=.05)pts.push(new THREE.Vector3(lerp(poles[i],poles[i+1],t),6-dy-Math.sin(t*Math.PI)*.6,1.9));
+ scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x2b2622})));}
+
+/* ---------- paper people ---------- */
+const people=[];
+function person(o){const g=new THREE.Group(),c=o.c||{};const skin='#e9c6a2';
+ const legL=new THREE.Group(),legR=new THREE.Group();legL.position.y=legR.position.y=.9;g.add(legL,legR);
+ place(cut(rect(.2,.9,0,-.9),c.pants||'#3d4a66',.06),-.1,0,0,0,legL);place(cut(rect(.2,.9,0,-.9),c.pants||'#3d4a66',.06),.1,0,-.02,0,legR);
+ const body=new THREE.Shape();body.moveTo(-.28,.85);body.lineTo(.28,.85);body.lineTo(.22,1.7);body.lineTo(-.22,1.7);body.closePath();
+ place(cut(body,c.shirt||'#e8e4da',.07),0,0,.02,0,g);
+ const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(-.26,1.62,.04);armR.position.set(.26,1.62,.04);g.add(armL,armR);
+ place(cut(rect(.13,.7,0,-.7),c.shirt||'#e8e4da',.05),0,0,0,0,armL);place(cut(rect(.13,.7,0,-.7),c.shirt||'#e8e4da',.05),0,0,0,0,armR);
+ place(cut(circ(.21),skin,.07),0,1.92,.03,0,g);
+ if(c.hair)place(cut(new THREE.Shape().absarc(0,0,.22,0,Math.PI,false),c.hair,.08),0,1.95,.04,0,g);
+ if(c.hat)place(cut(rect(.5,.12),c.hat,.08),0,2.08,.05,0,g);
+ if(o.seated){legL.rotation.z=1.2;legR.rotation.z=1.2;g.position.y=-.35;}
+ g.scale.setScalar(o.s||1);g.userData={...o,legL,legR,armL,armR};scene.add(g);people.push(g);g.traverse(m=>{if(m.isMesh)m.userData.who=g});return g;}
+// breakfast stall
+const stall=new THREE.Group();stall.position.set(-14,0,-.6);scene.add(stall);
+place(cut(rect(2.4,1),'#7a5a3e',.8),0,0,0,0,stall);for(let i=0;i<3;i++)place(cut(new THREE.Shape().absarc(0,0,.38,0,Math.PI*2),'#c9a46a',.5),.6,1+i*.22,0,0,stall).rotation.x=Math.PI/2;
+for(let i=0;i<5;i++)place(cut(rect(.48,.08),i%2?'#e9e3d6':'#c94a3a',.9),-1.2+i*.48+.24,2.4,-.1,0,stall);
+for(const s of[-1,1])place(cut(rect(.08,1.4),'#4b4540',.08),s*1.15,1,0,0,stall);
+const vendor=person({who:'vendor',x:-14.2,z:-1.1,c:{shirt:'#f0ece2',pants:'#2f3a52',hat:'#f4f1ea'},lines:['油条刚出锅！','豆浆甜的咸的？','来了您内，里边请！'],hours:[5.5,10]});vendor.position.set(-14.6,0,-1.2);
+for(let i=0;i<3;i++)place(cut(rect(.45,.45),'#5a4535',.45),-12.3+i*.7,0,.6);
+const steamPts=[];const steamTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,30);gr.addColorStop(0,'rgba(255,255,255,.85)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+const steamG=new THREE.BufferGeometry();const sp=new Float32Array(60*3),sv=[];for(let i=0;i<60;i++){sv.push(R());}steamG.setAttribute('position',new THREE.BufferAttribute(sp,3));
+const steam=new THREE.Points(steamG,new THREE.PointsMaterial({size:.7,map:steamTex,transparent:true,depthWrite:false,opacity:.8}));scene.add(steam);
+// chess under the tree
+place(cut(rect(1.4,.85),'#a19c95',.9),8,0,-.9);place(cut(rect(1.6,.08),'#b8b2a8',1.1),8,.85,-.9);
+for(let i=0;i<6;i++)place(cut(circ(.07),i%2?'#c8342a':'#2b2622',.03),7.5+i*.2,.92,-.9).rotation.x=-Math.PI/2;
+const oldA=person({who:'chess',seated:true,c:{shirt:'#f4f1ea',pants:'#2b2f3a',hair:'#d8d4cc'},lines:['将！','这步臭了。','观棋不语真君子啊您。'],hours:[12,16.5]});oldA.position.set(6.9,0,-.9);
+const oldB=person({who:'chess',seated:true,c:{shirt:'#4a5a78',pants:'#2b2f3a',hat:'#3a3a3a'},lines:['不急，我琢磨琢磨。','再来一盘？','悔棋可不行。'],hours:[12,16.5]});oldB.position.set(9.1,0,-.9);oldB.scale.x=-1;
+const watcher=person({who:'chess',c:{shirt:'#7a8a6a',pants:'#3a3a3a',hair:'#3a3530'},lines:['走马！走马啊！','我就看看，不说话。'],hours:[13,16]});watcher.position.set(8,0,-1.7);
+// kids and a jump rope
+const kids=[person({who:'kid',s:.7,c:{shirt:'#e06a5a',pants:'#3d4a66',hair:'#2b2622'},lines:['小皮球，香蕉梨…','该你跳了！'],hours:[16,18.8]}),person({who:'kid',s:.7,c:{shirt:'#f2c14e',pants:'#4a6b8a',hair:'#2b2622'},lines:['我数到一百！','再来一遍！'],hours:[16,18.8]}),person({who:'kid',s:.7,c:{shirt:'#6aa0c8',pants:'#3a3a3a',hair:'#2b2622'},lines:['妈喊我吃饭了。','还没轮到我呢！'],hours:[16,18.8]})];
+kids[0].position.set(-7.6,0,.5);kids[1].position.set(-4.8,0,.5);kids[1].scale.x=-.7;kids[2].position.set(-6.2,0,.8);
+const ropeG=new THREE.BufferGeometry();const rope=new THREE.Line(ropeG,new THREE.LineBasicMaterial({color:0xd9474a}));scene.add(rope);
+// walkers and cyclists
+const walkers=[person({who:'walk',c:{shirt:'#c8c2b5',pants:'#3a3a3a',hair:'#bbb'},lines:['吃了吗您？','溜弯儿去。'],hours:[6,21],speed:1.1,lane:.4}),
+ person({who:'walk',c:{shirt:'#8a3a3a',pants:'#2f3a52',hair:'#2b2622'},lines:['回家做饭喽。','今儿个真暖和。'],hours:[17,20.5],speed:1.3,lane:1}),
+ person({who:'walk',c:{shirt:'#3a5a7a',pants:'#2b2b2b',hair:'#2b2622'},lines:['借光借光！','上班要迟到了。'],hours:[7,9.5],speed:2,lane:-.2})];
+const hawker=person({who:'walk',c:{shirt:'#7a5a3a',pants:'#2b2b2b',hat:'#3a3530'},lines:['冰糖葫芦——','甜的，不酸！'],hours:[15.5,20.5],speed:.8,lane:1.6});walkers.push(hawker);hawker.userData.x=-12;
+{const g=new THREE.Group();place(cut(rect(.08,2.5),'#8a6a3a',.06),0,0,0,0,g);place(cut(rect(.36,.7,0,2.2),'#d9c9a0',.22),0,0,0,0,g);
+ for(let i=0;i<9;i++){const a=-1.3+i*.325,dx=Math.sin(a),dy=Math.cos(a);for(let j=0;j<5;j++)place(cut(circ(.075),'#d0252b',.07,{emissive:0x5a0808,emissiveIntensity:.6}),dx*(.3+j*.13),2.6+dy*(.3+j*.13),.02*i,0,g);}
+ g.position.set(.5,0,.06);hawker.add(g);g.traverse(m=>{if(m.isMesh)m.userData.who=hawker});}
+const dog=new THREE.Group();{const s=new THREE.Shape();s.moveTo(0,.3);s.lineTo(.7,.3);s.lineTo(.85,.55);s.lineTo(.95,.45);s.lineTo(.8,.2);s.lineTo(.7,0);s.lineTo(.6,.2);s.lineTo(.15,.2);s.lineTo(.1,0);s.lineTo(0,.2);s.lineTo(-.15,.45);s.closePath();place(cut(s,'#c9a06a',.06),-.4,0,0,0,dog);scene.add(dog);}
+function bike(rider){const g=new THREE.Group();for(const x of[-.55,.55]){const ring=circ(.38);ring.holes.push(new THREE.Path().absarc(0,0,.32,0,Math.PI*2,true));const w=place(cut(ring,'#2b2622',.04),x,.38,0,0,g);w.userData.wheel=1;}
+ const f=new THREE.Shape();f.moveTo(-.55,.38);f.lineTo(0,.38);f.lineTo(.45,.95);f.lineTo(.5,.9);f.lineTo(.05,.32);f.lineTo(-.5,.32);f.closePath();place(cut(f,'#2f6a5a',.04),0,0,.03,0,g);
+ const p=person({...rider,seated:true});p.position.set(-.1,.55,.05);p.userData.legL.rotation.z=.9;p.userData.legR.rotation.z=.6;scene.remove(p);g.add(p);g.userData={...rider,body:p};scene.add(g);p.traverse(m=>{if(m.isMesh)m.userData.who=p});return g;}
+const bikes=[bike({who:'bike',c:{shirt:'#3a5a7a',pants:'#2b2b2b',hat:'#2f3a52'},lines:['叮铃铃——','让一让您呐！'],hours:[7,9.5],speed:4.2,lane:1.3}),
+ bike({who:'bike',c:{shirt:'#e8e4da',pants:'#3d4a66',hair:'#2b2622'},lines:['下班喽！','叮铃铃——'],hours:[17,19.5],speed:3.6,lane:-.5})];
+for(const x of[-25,15,29]){const b=bike({who:'park',c:{}});b.userData.body.visible=false;b.position.set(x,0,-2.1);b.rotation.y=.1;}
+// things by the south wall: coal cakes, pots, cabbages, a bench
+for(const x of[-27,-9,15,27]){for(let k=0;k<4;k++)for(let j=0;j<3;j++){const c=place(cut(circ(.2),'#2e2b29',.18),x+j*.42,.2+k*.36,2.35);c.rotation.x=Math.PI/2;c.rotation.z=0;c.position.y=.18+k*.2;}}
+for(const x of[-20,-3,10,24]){place(cut(rect(.6,.55),'#9a5a3a',.6),x,0,2.3);for(let k=0;k<4;k++)place(cut(blob(rand(.35,.5)),pick(TREE),.06),x+rand(-.3,.3),.75+rand(0,.5),2.2+k*.05);
+ if(R()<.6)place(cut(circ(.12),pick(['#e0464a','#f2c14e','#f3a6b6']),.05),x+rand(-.2,.2),1.1+rand(0,.3),2.05);}
+for(const x of[-12,19]){for(let k=0;k<7;k++){const c=place(cut(blob(.42),k%2?'#dfe8c8':'#eef2e2',.5),x+(k%4)*.7-1,.4+Math.floor(k/4)*.55,2.3);c.rotation.z=1.57;}}
+place(cut(rect(2.2,.12),'#7a5a3e',.5),2,.55,2.2);for(const sx of[-.9,.9])place(cut(rect(.12,.55),'#5a4535',.45),2+sx,0,2.2);
+// cat on the wall
+const cat=new THREE.Group();{const s=new THREE.Shape();s.moveTo(0,0);s.lineTo(.7,0);s.lineTo(.75,.3);s.lineTo(.9,.45);s.lineTo(.85,.6);s.lineTo(.78,.5);s.lineTo(.7,.6);s.lineTo(.62,.42);s.lineTo(.1,.35);s.quadraticCurveTo(-.3,.6,-.35,.9);s.lineTo(-.28,.92);s.quadraticCurveTo(-.2,.5,0,.25);s.closePath();place(cut(s,'#2b2622',.05),0,0,0,0,cat);}
+cat.position.set(0,3.45,-2.8);scene.add(cat);cat.traverse(m=>{if(m.isMesh)m.userData.who=cat});cat.userData={who:'cat',lines:['喵。','（巡逻中）'],hours:[21,5]};people.push(cat);
+// pigeons
+const flock=new THREE.Group();scene.add(flock);const birds=[];
+for(let i=0;i<14;i++){const s=new THREE.Shape();s.moveTo(-.45,.12);s.lineTo(0,0);s.lineTo(.45,.12);s.lineTo(.1,-.08);s.lineTo(0,-.2);s.lineTo(-.1,-.08);s.closePath();
+ const b=place(cut(s,i%4?'#e8e6e0':'#8a8f9a',.03),0,0,0,0,flock);b.rotation.x=-1.1;b.userData={a:i/14*6.28+rand(-.2,.2),r:rand(5,8),h:rand(-.6,.6)};birds.push(b);}
+// stars and moon
+const starG=new THREE.BufferGeometry();const stp=new Float32Array(300*3);for(let i=0;i<300;i++)stp.set([rand(-120,120),rand(25,70),rand(-90,-40)],i*3);starG.setAttribute('position',new THREE.BufferAttribute(stp,3));
+const stars=new THREE.Points(starG,new THREE.PointsMaterial({size:.45,color:0xfff6e0,transparent:true,opacity:0,depthWrite:false}));scene.add(stars);
+const moon=place(cut(circ(2.4),'#f4ecd2',.1,{emissive:0xf4ecd2,emissiveIntensity:.8}),30,34,-60);
+
+/* ---------- light & time ---------- */
+const hemi=new THREE.HemisphereLight(0xffffff,0x887766,1);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-40,right:40,top:20,bottom:-20,near:1,far:120});sun.shadow.bias=-.0005;scene.add(sun,sun.target);
+const pls=[];for(const x of[-22,-6,12,26]){const p=new THREE.PointLight(0xff8a4a,0,9,1.5);p.position.set(x+1.75,2.6,-1.6);scene.add(p);pls.push(p);}
+const SKY=[[0,'#101a33'],[4.5,'#1d2546'],[5.8,'#d99a86'],[7,'#e9c9a2'],[9,'#bcd7ea'],[13,'#cfe6f2'],[16.5,'#f2d9b0'],[18.3,'#e2906a'],[19.3,'#4a4670'],[21,'#1a2242'],[24,'#101a33']];
+const col=h=>{for(let i=0;i<SKY.length-1;i++){const[a,ca]=SKY[i],[b,cb]=SKY[i+1];if(h>=a&&h<=b)return new THREE.Color(ca).lerp(new THREE.Color(cb),(h-a)/(b-a));}return new THREE.Color(SKY[0][1]);};
+const CAPS=[[21,5,'夜深了，猫在墙头巡逻','Late night. The cat patrols the top of the wall.'],[5,6.5,'天蒙蒙亮，胡同还在睡','First light. The lane is still asleep.'],[6.5,9.5,'早点摊冒热气了，赶早班的车铃响成一片','The breakfast stall steams; bicycle bells ring for the morning shift.'],[9.5,12,'鸽子绕着胡同飞，鸽哨一圈一圈','Pigeons circle the lane, their whistles singing round and round.'],[12,16,'槐树底下，两位大爷杀一盘','Under the locust tree, two old men battle over chess.'],[16,18.5,'放学了，跳皮筋的歌谣又响起来','School is out; the jump-rope rhymes start up again.'],[18.5,21,'灯笼亮了，各家都在炒菜','Lanterns glow; every kitchen is frying dinner.']];
+const LANG='en';
+const LT={'冰糖葫芦——':'Candied hawthorns! Fresh candied hawthorns!','甜的，不酸！':'Sweet, not sour!','油条刚出锅！':'Fresh youtiao, straight from the oil!','豆浆甜的咸的？':'Soy milk: sweet or salty?','来了您内，里边请！':'Here you go, come on in!','将！':'Check!','这步臭了。':'That move stinks.','观棋不语真君子啊您。':'A true gentleman watches in silence!',
+ '不急，我琢磨琢磨。':'No rush, let me think.','再来一盘？':'Another game?','悔棋可不行。':'No take-backs.','走马！走马啊！':'Move the horse! The horse!','我就看看，不说话。':'Just watching. Not a word.',
+ '小皮球，香蕉梨…':'Little ball, banana, pear…','该你跳了！':'Your turn to jump!','我数到一百！':"I'll count to a hundred!",'再来一遍！':'Again!','妈喊我吃饭了。':"Mum's calling me for dinner.",'还没轮到我呢！':"It's not my turn yet!",
+ '吃了吗您？':'Eaten yet?','溜弯儿去。':'Off for a stroll.','回家做饭喽。':'Home to cook dinner.','今儿个真暖和。':'Nice and warm today.','借光借光！':'Coming through!','上班要迟到了。':"I'm going to be late for work.",
+ '叮铃铃——':'Ring-a-ling!','让一让您呐！':'Make way, please!','下班喽！':'Off work!','喵。':'Meow.','（巡逻中）':'(on patrol)'};
+const UI={ttl:['胡同里的一天','A Day in the Hutong'],kl:['<kbd>空格</kbd> 暂停　<kbd>F</kbd> 快进　<kbd>N</kbd> 跳到夜里　<kbd>M</kbd> 声音<br>点一下街坊听他说话 · 拖动沿胡同走 · 滚轮远近','<kbd>Space</kbd> pause　<kbd>F</kbd> faster　<kbd>N</kbd> jump to night　<kbd>M</kbd> sound<br>click a neighbour to hear them · drag along the lane · scroll to zoom'],
+ pause:['暂停','Pause'],follow:['跟着热闹走','Follow the action'],play:['继续','Play'],ticks:[['早点','鸽哨','下棋','跳皮筋','灯笼','猫'],['Breakfast','Pigeons','Chess','Jump rope','Lanterns','Cat']]};
+const ui=k=>UI[k][LANG==='zh'?0:1];
+
+/* ---------- sound: pigeon whistles, hum, crickets ---------- */
+let AC=null,master,muted=false,whistle=null,cricket=null,hum=null;
+function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination);
+ whistle=AC.createGain();whistle.gain.value=0;whistle.connect(master);
+ for(const f of[880,1174,1320]){const o=AC.createOscillator(),v=AC.createOscillator(),vg=AC.createGain();o.frequency.value=f;v.frequency.value=5+Math.random()*2;vg.gain.value=f*.012;v.connect(vg).connect(o.frequency);const g=AC.createGain();g.gain.value=.05;o.connect(g).connect(whistle);o.start();v.start();}
+ const nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const s=AC.createBufferSource();s.buffer=nb;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=300;hum=AC.createGain();hum.gain.value=.03;s.connect(f).connect(hum).connect(master);s.start();
+ cricket=AC.createGain();cricket.gain.value=0;cricket.connect(master);const co=AC.createOscillator();co.frequency.value=4200;const am=AC.createOscillator(),ag=AC.createGain();am.frequency.value=22;ag.gain.value=.5;
+ const cg=AC.createGain();cg.gain.value=.5;am.connect(ag).connect(cg.gain);co.connect(cg).connect(cricket);co.start();am.start();}catch(e){AC=null}}
+function bell(){if(!AC)return;const n=AC.currentTime;for(const dt of[0,.18]){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=2100;g.gain.setValueAtTime(.08,n+dt);g.gain.exponentialRampToValueAtTime(.001,n+dt+.4);o.connect(g).connect(master);o.start(n+dt);o.stop(n+dt+.45);}}
+
+/* ---------- input ---------- */
+let hour=6.5,speed=1,paused=false,follow=true,lastDrag=-99;const DAY=150;
+const view={x:0,dist:innerWidth<700?50:38};let drag=null,moved=0;
+$('#time').addEventListener('input',e=>{hour=+e.target.value;audio();});
+$('#play').onclick=()=>{paused=!paused;$('#play').textContent=paused?ui('play'):ui('pause');audio();};
+$('#fast').onclick=()=>{speed=speed===1?5:1;$('#fast').textContent=speed+'×';audio();};
+addEventListener('keydown',e=>{audio();if(e.code==='Space'){e.preventDefault();$('#play').click();}if(e.code==='KeyF')$('#fast').click();if(e.code==='KeyN')hour=21;if(e.code==='KeyM'&&AC){muted=!muted;master.gain.value=muted?0:.5;}});
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{audio();drag={x:e.clientX};moved=0;});addEventListener('pointerup',e=>{if(drag&&moved<6)pickAt(e);drag=null;});
+addEventListener('pointermove',e=>{if(!drag)return;lastDrag=performance.now()/1000;const dx=e.clientX-drag.x;moved+=Math.abs(dx);view.x=clamp(view.x-dx*.05*(view.dist/46),-24,24);drag={x:e.clientX};});
+cv.addEventListener('wheel',e=>{e.preventDefault();view.dist=clamp(view.dist*(1+e.deltaY*.001),26,80);},{passive:false});
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pickAt(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
+ const hit=ray.intersectObjects(scene.children,true).find(h=>h.object.userData.who&&h.object.userData.who.visible!==false);
+ if(!hit)return;const g=hit.object.userData.who,u=g.userData;if(!u.lines)return;
+ const p=new THREE.Vector3();g.getWorldPosition(p);p.y+=(u.who==='cat'?1.2:2.6*(u.s||1));p.project(cam);
+ const b=document.createElement('div');b.className='bub';const ln=pick(u.lines);b.textContent=LANG==='zh'?ln:(LT[ln]||ln);b.style.left=(p.x*.5+.5)*innerWidth+'px';b.style.top=(-p.y*.5+.5)*innerHeight+'px';document.body.append(b);setTimeout(()=>b.remove(),2600);
+ if(u.who==='bike')bell();}
+
+/* ---------- loop ---------- */
+const clock=new THREE.Clock();let t=0;const tmp=new THREE.Vector3();
+function tick(){const dt=Math.min(clock.getDelta(),.05);t+=dt;if(!paused)hour=(hour+dt*24/DAY*speed)%24;
+ const h=hour,sky=col(h);scene.background=sky;
+ const sunEl=Math.sin((h-6)/12*Math.PI),day=clamp(sunEl*1.6+.15,0,1),night=1-clamp(sunEl*3+.6,0,1);
+ sun.position.set(Math.cos((h-6)/12*Math.PI)*-50,Math.max(6,sunEl*50),24);sun.intensity=day*2.4;sun.color.set(sunEl<.35?0xffb47a:0xfff3e0);
+ hemi.intensity=.35+day*.75;hemi.color.copy(sky).lerp(new THREE.Color(0xffffff),.5);hemi.groundColor.set(night>.5?0x2a2a44:0x8a7a66);
+ for(const l of lamps)l.material[0].emissiveIntensity=night*2.2;for(const w of windows)w.material[0].emissiveIntensity=night*1.4*(w.position.x%3>1?1:.7);for(const p of pls)p.intensity=night*10;
+ stars.material.opacity=night;moon.visible=night>.3;document.body.classList.toggle('night',night>.5);
+ // people follow their hours
+ for(const p of people){const u=p.userData;if(!u.hours)continue;const f=fade(h,u.hours[0],u.hours[1],.25);p.visible=f>0;}
+ vendor.userData.armR.rotation.z=Math.sin(t*3)*.4;
+ for(const k of kids)if(k.visible){k.position.y=k===kids[2]?Math.abs(Math.sin(t*5))*.5:0;}
+ if(kids[0].visible){const pts=[];const a=t*5;for(let i=0;i<=20;i++){const s=i/20,x=lerp(-7.35,-5.05,s),y=1.05*.7+Math.sin(a)*Math.sin(s*Math.PI)*1.1,z=.5+Math.cos(a)*Math.sin(s*Math.PI)*.5;pts.push(new THREE.Vector3(x,y,z));}ropeG.setFromPoints(pts);rope.visible=true;}else rope.visible=false;
+ oldA.userData.armR.rotation.z=-.6+Math.max(0,Math.sin(t*.9))*.8;oldB.userData.armR.rotation.z=-.6+Math.max(0,Math.sin(t*.9+3))*.8;
+ for(const w of walkers){const u=w.userData;if(!w.visible)continue;u.x=((u.x??rand(-30,30))+u.speed*dt*(u.dir||1));if(u.x>32){u.x=-32}w.position.set(u.x,0,u.lane);
+  const sw=Math.sin(t*u.speed*4);u.legL.rotation.z=sw*.4;u.legR.rotation.z=-sw*.4;u.armL.rotation.z=-sw*.3;u.armR.rotation.z=sw*.3;}
+ dog.visible=walkers[0].visible&&h>17;dog.position.set(walkers[0].position.x+1.3,0,walkers[0].position.z+.2);
+ for(const b of bikes){const u=b.userData,on=fade(h,u.hours[0],u.hours[1],.25)>0;b.visible=on;if(!on)continue;u.x=((u.x??rand(-30,30))+u.speed*dt);if(u.x>33)u.x=-33;b.position.set(u.x,0,u.lane);
+  for(const c of b.children)if(c.userData.wheel)c.rotation.z-=u.speed*dt/.38;}
+ if(cat.visible){cat.position.x=Math.sin(t*.08)*28;cat.scale.x=Math.cos(t*.08)>0?1:-1;}
+ // steam
+ const sa=steamG.attributes.position.array;steam.visible=vendor.visible;for(let i=0;i<60;i++){sv[i]=(sv[i]+dt*.35)%1;const u=sv[i];sa.set([-13.4+Math.sin(u*7+i)*.25*u,1.7+u*2.6,-.6],i*3);}steamG.attributes.position.needsUpdate=true;
+ // pigeons
+ const pf=fade(h,8.5,17.5,.6);flock.visible=pf>0;flock.position.set(view.x+Math.sin(t*.07)*8,6.4+Math.sin(t*.3)*.5,-3);
+ for(const b of birds){const u=b.userData;u.a+=dt*.55;b.position.set(Math.cos(u.a)*u.r,u.h+Math.sin(u.a*2)*.6,Math.sin(u.a)*u.r*.6);b.rotation.z=Math.cos(u.a)>0?.2:-.2;b.scale.x=1+Math.sin(t*10+u.a*5)*.25;}
+ if(AC){whistle.gain.setTargetAtTime(pf*(.5+.5*Math.sin(t*.55)),AC.currentTime,.3);cricket.gain.setTargetAtTime(night*.012,AC.currentTime,.5);hum.gain.setTargetAtTime(.012+day*.03,AC.currentTime,.5);}
+ // camera: follow what is happening unless the viewer has just dragged
+ if(follow&&performance.now()/1000-lastDrag>6){let fx=0;
+  if(win(h,5.5,10))fx=-12;else if(win(h,10,12))fx=0;else if(win(h,12,16.2))fx=8;else if(win(h,16.2,18.8))fx=-6;else if(win(h,18.8,21))fx=-2;else fx=cat.position.x;
+  const narrow=innerWidth<700;view.x+=(clamp(fx,-24,24)*(narrow?1:.6)-view.x)*(1-Math.exp(-dt*1.4));}
+ cam.position.set(view.x,view.dist*.5,view.dist*.86);cam.lookAt(view.x,1.4,-.4);
+ // hud
+ const hh=Math.floor(h),mm=Math.floor((h-hh)*60);$('#tm').textContent=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+ const cap=CAPS.find(c=>win(h,c[0],c[1]));$('#cap').textContent=cap?cap[LANG==='zh'?2:3]:'';
+ if(document.activeElement!==$('#time'))$('#time').value=h;$('#knob').style.left=(h/24*100)+'%';
+ renderer.setRenderTarget(rt);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(postS,postC);
+ requestAnimationFrame(tick);}
+// ticks on the track
+[7,10.5,14,17,20,23].forEach(hh=>{const d=document.createElement('div');d.className='tick';d.style.left=(hh/24*100)+'%';$('#track').append(d);});
+function paintUI(){$('#follow').textContent=ui('follow');$('#follow').classList.toggle('on',follow);document.documentElement.lang=LANG==='zh'?'zh':'en';$('#ttl').textContent=ui('ttl');$('#kl').innerHTML=ui('kl');
+ $('#play').textContent=paused?ui('play'):ui('pause');[...document.querySelectorAll('.tick')].forEach((d,i)=>d.textContent=ui('ticks')[i]);}
+
+$('#follow').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#follow').addEventListener('click',()=>{follow=!follow;audio();paintUI();});paintUI();
+tick();
+window.__dbg={set h(v){hour=v},get h(){return hour},view,pause(){paused=true}};
+}
+</script>
+</body>
+</html>
