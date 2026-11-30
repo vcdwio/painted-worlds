@@ -25,7 +25,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 #ln{margin-top:6px;font-size:13px;color:var(--dim)}
 #goal{top:16px;left:50%;transform:translateX(-50%);text-align:center;background:rgba(16,19,28,.34);backdrop-filter:blur(6px);padding:8px 18px;border-radius:999px;font-size:15px;white-space:nowrap}
 #arr{display:inline-block;width:18px;margin-right:6px}
-#side{position:fixed;top:14px;right:18px;display:flex;gap:8px;align-items:center;z-index:4}
+#side{position:fixed;top:66px;right:18px;display:flex;gap:8px;align-items:center;z-index:4}
 #side button,#bar button{min-height:40px;min-width:44px;padding:0 12px;border-radius:12px;border:1px solid rgba(244,239,230,.42);background:rgba(16,19,28,.42);color:var(--ink);font:600 13px system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(4px);touch-action:none;user-select:none;-webkit-user-select:none}
 #side button:focus-visible,#bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #sw{display:inline-block;width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.85)}
@@ -57,10 +57,11 @@ body.clean .hud,body.framed .hud{opacity:0}body.framed #bar button:not([data-k="
 body.intro .hud,body.intro #bar,body.intro #side{visibility:hidden}
 @media(max-width:1180px){#bar button span{display:none}}
 @media(max-width:700px){#ptitle b{font-size:19px}#ptitle i{font-size:13px}#journey{width:160px}#goal{top:auto;bottom:150px;font-size:14px;white-space:normal;width:86vw}#bar button span{display:none}#label{bottom:150px}}
+#pwhome{position:fixed;top:14px;right:16px;z-index:30;display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:999px;background:rgba(18,19,24,.78);color:#fff;border:1px solid rgba(255,255,255,.4);font:600 15px/1 system-ui,-apple-system,sans-serif;text-decoration:none;backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.25)}#pwhome:hover{background:rgba(18,19,24,.92)}#pwhome:focus-visible{outline:2px solid #fff;outline-offset:2px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
-<body class="intro">
+<body class="intro"><a id="pwhome" href="../" aria-label="Back to Painted Worlds">&larr; Painted Worlds</a>
 <div id="ptitle" class="hud"><b id="pn"></b><i id="ps"></i><div id="journey"><span id="jbar"></span></div><div id="ln"></div></div>
 <div id="goal" class="hud"><span id="arr">➤</span><span id="gt"></span></div>
 <div id="side"><span id="sw"></span><button id="home"></button></div>
@@ -88,7 +89,7 @@ const T={
  loading:['画布上底色…','Priming the canvas…'],ready:['画好了。划进去吧。','The canvas is ready. Row in.'],
  A:['印象·日出','Impression, Sunrise'],Asub:['1872 · 仿克劳德·莫奈','Impression, soleil levant · 1872 · after Claude Monet'],
  after:['仿克劳德·莫奈 ·《印象·日出》1872 ·《睡莲》1899–1926','after Claude Monet · Impression, Sunrise 1872 · Water Lilies 1899–1926'],
- home:['首页','Home'],other:['English version','中文版'],unit:[' 米',' m'],
+ home:['首页','Title screen'],other:['English version','中文版'],unit:[' 米',' m'],
  B:['睡莲','Water Lilies'],Bsub:['1899–1926 · 仿克劳德·莫奈','Nymphéas · 1899–1926 · after Claude Monet'],
  goalA:['划过水面上的橙色碎光，让太阳升起 · {n} / 8','Row through the orange glints to raise the sun · {n} / 8'],
  morph:['港口正在变成一座花园……','The harbour is turning into a garden…'],
