@@ -20,7 +20,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .42 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"),
  radial-gradient(ellipse at center,transparent 55%,rgba(120,96,60,.28) 100%)}
 .hud{position:fixed;pointer-events:none;transition:opacity .5s}
-#title{top:20px;right:24px;writing-mode:vertical-rl;font:clamp(40px,5vw,58px)/1 "Ma Shan Zheng",serif;letter-spacing:.1em}
+#title{top:72px;right:24px;writing-mode:vertical-rl;font:clamp(40px,5vw,58px)/1 "Ma Shan Zheng",serif;letter-spacing:.1em}
 #title small{font:14px/1.6 "Noto Serif SC",serif;color:var(--dim);margin-top:12px;letter-spacing:.2em}
 .seal{display:inline-grid;place-items:center;width:40px;height:40px;background:var(--seal);color:#f6e8d8;font:18px/1 "Ma Shan Zheng",serif;border-radius:4px;writing-mode:horizontal-tb;box-shadow:inset 0 0 0 3px #f6e8d8,inset 0 0 0 5px var(--seal);transform:rotate(-3deg)}
 #title .seal{margin-top:14px}
@@ -65,10 +65,11 @@ body.clean .hud,body.clean #map{opacity:0}body.clean #bar button:not([data-k="Ke
 body.intro .hud,body.intro #bar,body.intro #map,body.intro #lang{visibility:hidden}
 @media(max-width:1000px){#bar button span{display:none}}
 @media(max-width:600px){#poems{height:40vh;gap:8px}#poems p{font-size:19px}#title{font-size:32px}#map{bottom:58px}}
+#pwhome{position:fixed;top:14px;right:16px;z-index:30;display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:999px;background:rgba(18,19,24,.78);color:#fff;border:1px solid rgba(255,255,255,.4);font:600 15px/1 system-ui,-apple-system,sans-serif;text-decoration:none;backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.25)}#pwhome:hover{background:rgba(18,19,24,.92)}#pwhome:focus-visible{outline:2px solid #fff;outline-offset:2px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
-<body class="intro">
+<body class="intro"><a id="pwhome" href="../" aria-label="Back to Painted Worlds">&larr; Painted Worlds</a>
 <div id="title" class="hud" style="writing-mode:horizontal-tb;text-align:right;font:italic 500 clamp(30px,3.6vw,44px)/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.02em">Ink Walk<small id="tsub" style="display:block;margin:6px 0 10px;letter-spacing:0"></small><span class="seal" style="font:600 13px Georgia,serif">I&nbsp;W</span></div>
 <div id="poems" class="hud"></div>
 <div id="sect" class="hud"><b id="sb"></b><i id="si"></i></div>
