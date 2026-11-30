@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painted Worlds</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet gallery wall. IDEA: four framed paintings you can step into. PICTURE: four gilt frames. COLOUR and TYPE: dark wall, gold, Cormorant. LAYOUT: title, 2x2 frames, credit. */
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#15171d;color:#f1ebdf;font:17px/1.55 "Cormorant Garamond",Georgia,serif;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+h1{margin:0;font:italic 500 clamp(38px,6vw,64px)/1.05 "Cormorant Garamond",serif;text-wrap:balance}
+p.lead{max-width:62ch;color:rgba(241,235,223,.78);margin:12px 0 36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;max-width:1240px}
+a.f{display:block;text-decoration:none;color:inherit;border:14px solid transparent;border-image:linear-gradient(135deg,#6e4f1e,#e9cf8a 22%,#9b7432 45%,#f3dc9a 62%,#6e4f1e) 1;padding:22px;min-height:200px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .25s}
+a.f:hover,a.f:focus-visible{transform:translateY(-4px);outline:none}
+a.f b{display:block;font:italic 500 30px/1.1 "Cormorant Garamond",serif}a.f span{display:block;margin-top:8px;color:rgba(241,235,223,.75)}
+.m{background:linear-gradient(160deg,#3e6672,#8a9a9a 55%,#d4895c)}.i{background:linear-gradient(160deg,#efe6d2,#a9a296);color:#1d1a16}.i span{color:#3d3a34!important}
+.s{background:linear-gradient(160deg,#a9c6dc,#e8742b)}.h{background:linear-gradient(160deg,#5a4e44,#a8322b)}
+footer{margin-top:40px;color:rgba(241,235,223,.6);font-size:15px;max-width:70ch}
+@media(prefers-reduced-motion:reduce){a.f{transition:none}}
+</style></head><body>
+<h1>Painted Worlds</h1>
+<p class="lead">Four browser games where every brushstroke is drawn in code. The ideas came from a trip through Fable List, a brainstorm afterwards, and many rounds of polishing.</p>
+<div class="grid">
+<a class="f m" href="monet/"><b>Monet Drift</b><span>Row into Impression, Sunrise. The harbour dissolves, stroke by stroke, into the Water Lilies pond.</span></a>
+<a class="f i" href="ink/"><b>Ink Walk</b><span>An endless ink-wash scroll after Dwelling in the Fuchun Mountains, with a guzheng that plays as you walk.</span></a>
+<a class="f s" href="solar-terms/"><b>The 24 Solar Terms</b><span>One courtyard through a whole year: rain, thunder, snow, frost, fireflies and all 72 pentads.</span></a>
+<a class="f h" href="hutong/"><b>A Day in the Hutong</b><span>A paper-cut Beijing lane from dawn to night. Click a neighbour to hear what they say.</span></a>
+</div>
+<footer>Concept and direction by @vcdwio. Built with Claude Opus 5.5, with additions by Claude Fable 5.2.</footer>
+</body></html>
